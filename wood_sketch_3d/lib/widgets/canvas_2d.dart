@@ -1,8 +1,10 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+
 import '../models/wood_piece.dart';
 
 const double gridSize = 25;
+const double canvasSize = 3000;
 
 class Canvas2D extends StatefulWidget {
   final List<WoodPiece> woods;
@@ -21,15 +23,17 @@ class Canvas2D extends StatefulWidget {
 }
 
 class _Canvas2DState extends State<Canvas2D> {
-  static const double canvasSize = 3000;
-  static const double snapDistance = 12;
-
   bool movingWood = false;
 
   int? _findWood(Offset point) {
     for (int i = widget.woods.length - 1; i >= 0; i--) {
       final wood = widget.woods[i];
-      final rect = _woodRect(wood);
+      final rect = Rect.fromLTWH(
+        wood.x,
+        wood.y,
+        wood.length / 3,
+        wood.width / 3,
+      );
 
       if (rect.contains(point)) {
         return i;
@@ -38,55 +42,60 @@ class _Canvas2DState extends State<Canvas2D> {
     return null;
   }
 
-  Rect _woodRect(WoodPiece wood) {
-    final width = wood.length / 3;
-    final height = wood.width / 3;
-    return Rect.fromLTWH(wood.x, wood.y, width, height);
-  }
-
   void _snapToGrid(WoodPiece wood) {
     wood.x = (wood.x / gridSize).round() * gridSize;
     wood.y = (wood.y / gridSize).round() * gridSize;
   }
 
   void _snapToOtherWoods(WoodPiece wood) {
-    final woodRect = _woodRect(wood);
+    const snapDistance = 12.0;
+
+    final woodRect = Rect.fromLTWH(
+      wood.x,
+      wood.y,
+      wood.length / 3,
+      wood.width / 3,
+    );
 
     for (final other in widget.woods) {
       if (identical(other, wood)) continue;
 
-      final otherRect = _woodRect(other);
+      final otherRect = Rect.fromLTWH(
+        other.x,
+        other.y,
+        other.length / 3,
+        other.width / 3,
+      );
 
-      final dxLeft = (woodRect.left - otherRect.right).abs();
-      final dxRight = (woodRect.right - otherRect.left).abs();
-      final dyTop = (woodRect.top - otherRect.bottom).abs();
-      final dyBottom = (woodRect.bottom - otherRect.top).abs();
+      final alignLeft = (woodRect.left - otherRect.right).abs() < snapDistance;
+      final alignRight =
+          (woodRect.right - otherRect.left).abs() < snapDistance;
+      final alignTop = (woodRect.top - otherRect.bottom).abs() < snapDistance;
+      final alignBottom =
+          (woodRect.bottom - otherRect.top).abs() < snapDistance;
 
-      if (dxLeft < snapDistance && _verticalOverlap(woodRect, otherRect)) {
+      final horizontalOverlap =
+          woodRect.bottom > otherRect.top && woodRect.top < otherRect.bottom;
+      final verticalOverlap =
+          woodRect.right > otherRect.left && woodRect.left < otherRect.right;
+
+      if (alignLeft && horizontalOverlap) {
         wood.x = otherRect.right;
-      } else if (dxRight < snapDistance && _verticalOverlap(woodRect, otherRect)) {
+      } else if (alignRight && horizontalOverlap) {
         wood.x = otherRect.left - woodRect.width;
-      } else if (dyTop < snapDistance && _horizontalOverlap(woodRect, otherRect)) {
+      } else if (alignTop && verticalOverlap) {
         wood.y = otherRect.bottom;
-      } else if (dyBottom < snapDistance && _horizontalOverlap(woodRect, otherRect)) {
+      } else if (alignBottom && verticalOverlap) {
         wood.y = otherRect.top - woodRect.height;
       }
     }
   }
 
-  bool _verticalOverlap(Rect a, Rect b) {
-    return a.bottom > b.top && a.top < b.bottom;
-  }
-
-  bool _horizontalOverlap(Rect a, Rect b) {
-    return a.right > b.left && a.left < b.right;
-  }
-
-  void _selectAndMaybeStartMove(Offset localPosition) {
+  void _startMoveIfHit(Offset localPosition) {
     final index = _findWood(localPosition);
     widget.onSelected(index);
     movingWood = index != null;
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   @override
@@ -94,27 +103,25 @@ class _Canvas2DState extends State<Canvas2D> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (details) {
-        _selectAndMaybeStartMove(details.localPosition);
+        _startMoveIfHit(details.localPosition);
       },
       onPanStart: (details) {
-        _selectAndMaybeStartMove(details.localPosition);
+        _startMoveIfHit(details.localPosition);
       },
       onPanUpdate: (details) {
         final index = widget.selectedIndex;
         if (index == null) return;
 
-        final wood = widget.woods[index];
-
         setState(() {
-          wood.x += details.delta.dx;
-          wood.y += details.delta.dy;
+          widget.woods[index].x += details.delta.dx;
+          widget.woods[index].y += details.delta.dy;
         });
       },
       onPanEnd: (_) {
         final index = widget.selectedIndex;
         if (index == null) {
           movingWood = false;
-          if (mounted) setState(() {});
+          setState(() {});
           return;
         }
 
@@ -126,7 +133,7 @@ class _Canvas2DState extends State<Canvas2D> {
         });
 
         movingWood = false;
-        if (mounted) setState(() {});
+        setState(() {});
       },
       child: InteractiveViewer(
         panEnabled: !movingWood,
@@ -144,8 +151,6 @@ class _Canvas2DState extends State<Canvas2D> {
               ),
               ...List.generate(widget.woods.length, (index) {
                 final wood = widget.woods[index];
-                final width = wood.length / 3;
-                final height = wood.width / 3;
                 final selected = index == widget.selectedIndex;
 
                 return Positioned(
@@ -155,12 +160,12 @@ class _Canvas2DState extends State<Canvas2D> {
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       widget.onSelected(index);
-                      if (mounted) setState(() {});
+                      setState(() {});
                     },
                     onPanStart: (_) {
                       widget.onSelected(index);
                       movingWood = true;
-                      if (mounted) setState(() {});
+                      setState(() {});
                     },
                     onPanUpdate: (details) {
                       setState(() {
@@ -174,14 +179,14 @@ class _Canvas2DState extends State<Canvas2D> {
                         _snapToOtherWoods(wood);
                       });
                       movingWood = false;
-                      if (mounted) setState(() {});
+                      setState(() {});
                     },
                     child: Transform.rotate(
                       angle: wood.angle,
                       alignment: Alignment.center,
                       child: Container(
-                        width: width,
-                        height: height,
+                        width: wood.length / 3,
+                        height: wood.width / 3,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: const Color(0xffC89B6D),
@@ -220,7 +225,6 @@ class GridPainter extends CustomPainter {
     for (double x = 0; x <= size.width; x += gridSize) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
-
     for (double y = 0; y <= size.height; y += gridSize) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
