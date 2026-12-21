@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../models/wood_piece.dart';
 import '../dialogs/add_wood_dialog.dart';
+import '../models/wood_piece.dart';
+import '../widgets/canvas_2d.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -34,32 +35,30 @@ class _HomePageState extends State<HomePage> {
         onPressed: addWood,
         child: const Icon(Icons.add),
       ),
-      body: woods.isEmpty
-          ? const Center(
-              child: Text(
-                "右下の＋ボタンから木材を追加しましょう",
-                style: TextStyle(fontSize: 18),
-              ),
-            )
-          : ListView.builder(
-              itemCount: woods.length,
-              itemBuilder: (context, index) {
-                final wood = woods[index];
+      body: Column(
+        children: [
+          Expanded(flex: 2, child: Canvas2D(woods: woods)),
+          const Divider(),
+          Expanded(
+            flex: 3,
+            child: woods.isEmpty
+                ? const Center(child: Text("右下の＋ボタンから木材を追加しましょう"))
+                : ListView.builder(
+                    itemCount: woods.length,
+                    itemBuilder: (context, index) {
+                      final wood = woods[index];
 
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+                      return ListTile(
+                        leading: const Icon(Icons.square_outlined),
+                        title: Text(
+                          "${wood.length} × ${wood.width} × ${wood.thickness} mm",
+                        ),
+                      );
+                    },
                   ),
-                  child: ListTile(
-                    leading: const Icon(Icons.square_outlined),
-                    title: Text(
-                      "${wood.length} × ${wood.width} × ${wood.thickness} mm",
-                    ),
-                  ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
