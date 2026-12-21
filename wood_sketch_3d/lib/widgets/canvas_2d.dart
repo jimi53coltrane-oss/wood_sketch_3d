@@ -85,11 +85,22 @@ class WoodPainter extends CustomPainter {
     for (int i = 0; i < woods.length; i++) {
       final wood = woods[i];
 
-      final rect = Rect.fromLTWH(
-        wood.x,
-        wood.y,
-        wood.length / 3,
-        wood.width / 3,
+      final width = wood.length / 3;
+      final height = wood.width / 3;
+
+      canvas.save();
+
+      // 木材の中心へ移動
+      canvas.translate(wood.x + width / 2, wood.y + height / 2);
+
+      // 回転
+      canvas.rotate(wood.angle);
+
+      // 中心基準の四角形
+      final rect = Rect.fromCenter(
+        center: Offset.zero,
+        width: width,
+        height: height,
       );
 
       final fillPaint = Paint()..color = const Color(0xffC89B6D);
@@ -102,6 +113,8 @@ class WoodPainter extends CustomPainter {
         ..color = (i == selectedIndex) ? Colors.blue : Colors.brown;
 
       canvas.drawRect(rect, borderPaint);
+
+      canvas.restore();
     }
   }
 

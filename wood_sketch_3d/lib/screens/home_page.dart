@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../dialogs/add_wood_dialog.dart';
@@ -30,7 +32,21 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Wood Sketch 3D")),
+      appBar: AppBar(
+        title: const Text("Wood Sketch 3D"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.rotate_right),
+            onPressed: () {
+              if (woods.isEmpty) return;
+
+              setState(() {
+                woods.last.angle += pi / 2;
+              });
+            },
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: addWood,
         child: const Icon(Icons.add),

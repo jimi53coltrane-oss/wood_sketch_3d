@@ -35,9 +35,14 @@ class _AddWoodDialogState extends State<AddWoodDialog> {
 
     Navigator.pop(
       context,
-      WoodPiece(length: length, width: width, thickness: thickness),
+      WoodPiece(
+        length: length,
+        width: width,
+        thickness: thickness,
+        position: const Offset(100, 100),
+      ),
     );
-  }
+  } // ← addWood() を閉じる
 
   @override
   Widget build(BuildContext context) {
