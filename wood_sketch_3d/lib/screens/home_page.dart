@@ -1,6 +1,5 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../dialogs/add_wood_dialog.dart';
 import '../models/wood_piece.dart';
@@ -15,6 +14,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final List<WoodPiece> woods = [];
+
+  int? selectedIndex;
 
   Future<void> addWood() async {
     final WoodPiece? wood = await showDialog<WoodPiece>(
@@ -32,48 +33,81 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Wood Sketch 3D"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.rotate_right),
-            onPressed: () {
-              if (woods.isEmpty) return;
+      appBar: AppBar(title: const Text("Wood Sketch 3D")),
 
-              setState(() {
-                woods.last.angle += pi / 2;
-              });
-            },
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton(
         onPressed: addWood,
         child: const Icon(Icons.add),
       ),
-      body: Column(
-        children: [
-          Expanded(flex: 2, child: Canvas2D(woods: woods)),
-          const Divider(),
-          Expanded(
-            flex: 3,
-            child: woods.isEmpty
-                ? const Center(child: Text("右下の＋ボタンから木材を追加しましょう"))
-                : ListView.builder(
-                    itemCount: woods.length,
-                    itemBuilder: (context, index) {
-                      final wood = woods[index];
 
-                      return ListTile(
-                        leading: const Icon(Icons.square_outlined),
-                        title: Text(
-                          "${wood.length} × ${wood.width} × ${wood.thickness} mm",
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.delete) {
+            if (selectedIndex != null) {
+              setState(() {
+                woods.removeAt(selectedIndex!);
+                selectedIndex = null;
+              });
+            }
+            return KeyEventResult.handled;
+          }
+
+          return KeyEventResult.ignored;
+        },
+
+        child: Column(
+          children: [
+            Expanded(
+              flex: 2,
+              child: Canvas2D(
+                woods: woods,
+                selectedIndex: selectedIndex,
+                onSelected: (index) {
+                  setState(() {
+                    selectedIndex = index;
+                  });
+                },
+              ),
+            ),
+
+            const Divider(),
+
+            Expanded(
+              flex: 3,
+              child: woods.isEmpty
+                  ? const Center(child: Text("右下の＋ボタンから木材を追加しましょう"))
+                  : ListView.builder(
+                      itemCount: woods.length,
+                      itemBuilder: (context, index) {
+                        final wood = woods[index];
+
+                        return ListTile(
+                          selected: selectedIndex == index,
+
+                          onTap: () {
+                            setState(() {
+                              selectedIndex = index;
+                            });
+                          },
+
+                          leading: Icon(
+                            Icons.square_outlined,
+                            color: selectedIndex == index
+                                ? Colors.blue
+                                : Colors.black54,
+                          ),
+
+                          title: Text(
+                            "${wood.length} × ${wood.width} × ${wood.thickness} mm",
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

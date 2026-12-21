@@ -4,36 +4,38 @@ import '../models/wood_piece.dart';
 
 class Canvas2D extends StatefulWidget {
   final List<WoodPiece> woods;
+  final int? selectedIndex;
+  final ValueChanged<int?> onSelected;
 
-  const Canvas2D({super.key, required this.woods});
+  const Canvas2D({
+    super.key,
+    required this.woods,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
 
   @override
   State<Canvas2D> createState() => _Canvas2DState();
 }
 
 class _Canvas2DState extends State<Canvas2D> {
-  int? selectedIndex;
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTapDown: (details) {
-        setState(() {
-          selectedIndex = _findWood(details.localPosition);
-        });
+        widget.onSelected(_findWood(details.localPosition));
       },
 
       onPanStart: (details) {
-        selectedIndex = _findWood(details.localPosition);
-        setState(() {});
+        widget.onSelected(_findWood(details.localPosition));
       },
 
       onPanUpdate: (details) {
-        if (selectedIndex == null) return;
+        if (widget.selectedIndex == null) return;
 
         setState(() {
-          widget.woods[selectedIndex!].x += details.delta.dx;
-          widget.woods[selectedIndex!].y += details.delta.dy;
+          widget.woods[widget.selectedIndex!].x += details.delta.dx;
+          widget.woods[widget.selectedIndex!].y += details.delta.dy;
         });
       },
 
@@ -44,7 +46,7 @@ class _Canvas2DState extends State<Canvas2D> {
         child: CustomPaint(
           painter: WoodPainter(
             woods: widget.woods,
-            selectedIndex: selectedIndex,
+            selectedIndex: widget.selectedIndex,
           ),
           child: Container(),
         ),
