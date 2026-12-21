@@ -52,16 +52,23 @@ class _Canvas2DState extends State<Canvas2D> {
         });
       },
 
-      child: Container(
-        color: Colors.grey.shade100,
-        child: CustomPaint(
-          painter: WoodPainter(
-            woods: widget.woods,
-            selectedIndex: widget.selectedIndex,
-          ),
-          child: Container(),
-        ),
+      child: InteractiveViewer(
+  minScale: 0.5,
+  maxScale: 4.0,
+  boundaryMargin: const EdgeInsets.all(1000),
+  child: Container(
+    color: Colors.grey.shade100,
+    child: CustomPaint(
+      painter: WoodPainter(
+        woods: widget.woods,
+        selectedIndex: widget.selectedIndex,
       ),
+      child: const SizedBox.expand(),
+    ),
+  ),
+),
+          
+
     );
   }
 
