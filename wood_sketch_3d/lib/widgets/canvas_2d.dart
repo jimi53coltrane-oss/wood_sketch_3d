@@ -1,5 +1,5 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
-
 import '../models/wood_piece.dart';
 
 const double gridSize = 25;
@@ -21,159 +21,211 @@ class Canvas2D extends StatefulWidget {
 }
 
 class _Canvas2DState extends State<Canvas2D> {
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (details) {
-        widget.onSelected(_findWood(details.localPosition));
-      },
+  static const double canvasSize = 3000;
+  static const double snapDistance = 12;
 
-      onPanStart: (details) {
-        widget.onSelected(_findWood(details.localPosition));
-      },
-
-      onPanUpdate: (details) {
-        if (widget.selectedIndex == null) return;
-
-        setState(() {
-          widget.woods[widget.selectedIndex!].x += details.delta.dx;
-          widget.woods[widget.selectedIndex!].y += details.delta.dy;
-        });
-      },
-
-      onPanEnd: (_) {
-        if (widget.selectedIndex == null) return;
-
-        final wood = widget.woods[widget.selectedIndex!];
-
-        setState(() {
-          wood.x = (wood.x / gridSize).round() * gridSize;
-          wood.y = (wood.y / gridSize).round() * gridSize;
-        });
-      },
-
-      child: InteractiveViewer(
-  minScale: 0.5,
-  maxScale: 4.0,
-  boundaryMargin: const EdgeInsets.all(1000),
-  child: Container(
-    color: Colors.grey.shade100,
-    child: CustomPaint(
-      painter: WoodPainter(
-        woods: widget.woods,
-        selectedIndex: widget.selectedIndex,
-      ),
-      child: const SizedBox.expand(),
-    ),
-  ),
-),
-          
-
-    );
-  }
+  bool movingWood = false;
 
   int? _findWood(Offset point) {
     for (int i = widget.woods.length - 1; i >= 0; i--) {
       final wood = widget.woods[i];
-
-      final rect = Rect.fromLTWH(
-        wood.x,
-        wood.y,
-        wood.length / 3,
-        wood.width / 3,
-      );
+      final rect = _woodRect(wood);
 
       if (rect.contains(point)) {
         return i;
       }
     }
-
     return null;
   }
-}
 
-class WoodPainter extends CustomPainter {
-  final List<WoodPiece> woods;
-  final int? selectedIndex;
+  Rect _woodRect(WoodPiece wood) {
+    final width = wood.length / 3;
+    final height = wood.width / 3;
+    return Rect.fromLTWH(wood.x, wood.y, width, height);
+  }
 
-  WoodPainter({required this.woods, required this.selectedIndex});
+  void _snapToGrid(WoodPiece wood) {
+    wood.x = (wood.x / gridSize).round() * gridSize;
+    wood.y = (wood.y / gridSize).round() * gridSize;
+  }
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    _drawGrid(canvas, size);
+  void _snapToOtherWoods(WoodPiece wood) {
+    final woodRect = _woodRect(wood);
 
-    for (int i = 0; i < woods.length; i++) {
-      final wood = woods[i];
+    for (final other in widget.woods) {
+      if (identical(other, wood)) continue;
 
-      final width = wood.length / 3;
-      final height = wood.width / 3;
+      final otherRect = _woodRect(other);
 
-      canvas.save();
+      final dxLeft = (woodRect.left - otherRect.right).abs();
+      final dxRight = (woodRect.right - otherRect.left).abs();
+      final dyTop = (woodRect.top - otherRect.bottom).abs();
+      final dyBottom = (woodRect.bottom - otherRect.top).abs();
 
-      // 木材の中心へ移動
-      canvas.translate(wood.x + width / 2, wood.y + height / 2);
-
-      // 回転
-      canvas.rotate(wood.angle);
-
-      // 中心基準の四角形
-      final rect = Rect.fromCenter(
-        center: Offset.zero,
-        width: width,
-        height: height,
-      );
-
-      final fillPaint = Paint()..color = const Color(0xffC89B6D);
-
-      canvas.drawRect(rect, fillPaint);
-
-      final borderPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (i == selectedIndex) ? 3 : 1
-        ..color = (i == selectedIndex) ? Colors.blue : Colors.brown;
-
-      canvas.drawRect(rect, borderPaint);
-      final textPainter = TextPainter(
-        text: TextSpan(
-          text: "${wood.length.toInt()}",
-          style: const TextStyle(
-            color: Colors.black87,
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      );
-
-      textPainter.layout();
-
-      textPainter.paint(
-        canvas,
-        Offset(-textPainter.width / 2, -textPainter.height / 2),
-      );
-
-      canvas.restore();
+      if (dxLeft < snapDistance && _verticalOverlap(woodRect, otherRect)) {
+        wood.x = otherRect.right;
+      } else if (dxRight < snapDistance && _verticalOverlap(woodRect, otherRect)) {
+        wood.x = otherRect.left - woodRect.width;
+      } else if (dyTop < snapDistance && _horizontalOverlap(woodRect, otherRect)) {
+        wood.y = otherRect.bottom;
+      } else if (dyBottom < snapDistance && _horizontalOverlap(woodRect, otherRect)) {
+        wood.y = otherRect.top - woodRect.height;
+      }
     }
   }
 
-  void _drawGrid(Canvas canvas, Size size) {
+  bool _verticalOverlap(Rect a, Rect b) {
+    return a.bottom > b.top && a.top < b.bottom;
+  }
+
+  bool _horizontalOverlap(Rect a, Rect b) {
+    return a.right > b.left && a.left < b.right;
+  }
+
+  void _selectAndMaybeStartMove(Offset localPosition) {
+    final index = _findWood(localPosition);
+    widget.onSelected(index);
+    movingWood = index != null;
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (details) {
+        _selectAndMaybeStartMove(details.localPosition);
+      },
+      onPanStart: (details) {
+        _selectAndMaybeStartMove(details.localPosition);
+      },
+      onPanUpdate: (details) {
+        final index = widget.selectedIndex;
+        if (index == null) return;
+
+        final wood = widget.woods[index];
+
+        setState(() {
+          wood.x += details.delta.dx;
+          wood.y += details.delta.dy;
+        });
+      },
+      onPanEnd: (_) {
+        final index = widget.selectedIndex;
+        if (index == null) {
+          movingWood = false;
+          if (mounted) setState(() {});
+          return;
+        }
+
+        final wood = widget.woods[index];
+
+        setState(() {
+          _snapToGrid(wood);
+          _snapToOtherWoods(wood);
+        });
+
+        movingWood = false;
+        if (mounted) setState(() {});
+      },
+      child: InteractiveViewer(
+        panEnabled: !movingWood,
+        minScale: 0.5,
+        maxScale: 4.0,
+        boundaryMargin: const EdgeInsets.all(1000),
+        child: SizedBox(
+          width: canvasSize,
+          height: canvasSize,
+          child: Stack(
+            children: [
+              CustomPaint(
+                size: const Size(canvasSize, canvasSize),
+                painter: GridPainter(),
+              ),
+              ...List.generate(widget.woods.length, (index) {
+                final wood = widget.woods[index];
+                final width = wood.length / 3;
+                final height = wood.width / 3;
+                final selected = index == widget.selectedIndex;
+
+                return Positioned(
+                  left: wood.x,
+                  top: wood.y,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      widget.onSelected(index);
+                      if (mounted) setState(() {});
+                    },
+                    onPanStart: (_) {
+                      widget.onSelected(index);
+                      movingWood = true;
+                      if (mounted) setState(() {});
+                    },
+                    onPanUpdate: (details) {
+                      setState(() {
+                        wood.x += details.delta.dx;
+                        wood.y += details.delta.dy;
+                      });
+                    },
+                    onPanEnd: (_) {
+                      setState(() {
+                        _snapToGrid(wood);
+                        _snapToOtherWoods(wood);
+                      });
+                      movingWood = false;
+                      if (mounted) setState(() {});
+                    },
+                    child: Transform.rotate(
+                      angle: wood.angle,
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: width,
+                        height: height,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xffC89B6D),
+                          border: Border.all(
+                            color: selected ? Colors.blue : Colors.brown,
+                            width: selected ? 3 : 1,
+                          ),
+                        ),
+                        child: Text(
+                          wood.length.toInt().toString(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.grey.shade300
       ..strokeWidth = 1;
 
-    const grid = gridSize;
-
-    for (double x = 0; x < size.width; x += grid) {
+    for (double x = 0; x <= size.width; x += gridSize) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
 
-    for (double y = 0; y < size.height; y += grid) {
+    for (double y = 0; y <= size.height; y += gridSize) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant WoodPainter oldDelegate) {
-    return true;
-  }
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
