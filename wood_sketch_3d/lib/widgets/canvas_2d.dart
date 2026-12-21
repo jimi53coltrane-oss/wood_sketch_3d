@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/wood_piece.dart';
 
+const double gridSize = 25;
+
 class Canvas2D extends StatefulWidget {
   final List<WoodPiece> woods;
   final int? selectedIndex;
@@ -39,7 +41,16 @@ class _Canvas2DState extends State<Canvas2D> {
         });
       },
 
-      onPanEnd: (_) {},
+      onPanEnd: (_) {
+  if (widget.selectedIndex == null) return;
+
+  final wood = widget.woods[widget.selectedIndex!];
+
+  setState(() {
+    wood.x = (wood.x / gridSize).round() * gridSize;
+    wood.y = (wood.y / gridSize).round() * gridSize;
+  });
+},
 
       child: Container(
         color: Colors.grey.shade100,
@@ -125,7 +136,7 @@ class WoodPainter extends CustomPainter {
       ..color = Colors.grey.shade300
       ..strokeWidth = 1;
 
-    const grid = 25.0;
+    const grid = gridSize;
 
     for (double x = 0; x < size.width; x += grid) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
