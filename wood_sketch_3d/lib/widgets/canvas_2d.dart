@@ -42,15 +42,15 @@ class _Canvas2DState extends State<Canvas2D> {
       },
 
       onPanEnd: (_) {
-  if (widget.selectedIndex == null) return;
+        if (widget.selectedIndex == null) return;
 
-  final wood = widget.woods[widget.selectedIndex!];
+        final wood = widget.woods[widget.selectedIndex!];
 
-  setState(() {
-    wood.x = (wood.x / gridSize).round() * gridSize;
-    wood.y = (wood.y / gridSize).round() * gridSize;
-  });
-},
+        setState(() {
+          wood.x = (wood.x / gridSize).round() * gridSize;
+          wood.y = (wood.y / gridSize).round() * gridSize;
+        });
+      },
 
       child: Container(
         color: Colors.grey.shade100,
@@ -126,6 +126,24 @@ class WoodPainter extends CustomPainter {
         ..color = (i == selectedIndex) ? Colors.blue : Colors.brown;
 
       canvas.drawRect(rect, borderPaint);
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: "${wood.length.toInt()}",
+          style: const TextStyle(
+            color: Colors.black87,
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+
+      textPainter.layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(-textPainter.width / 2, -textPainter.height / 2),
+      );
 
       canvas.restore();
     }
