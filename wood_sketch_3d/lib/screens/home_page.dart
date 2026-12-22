@@ -1,5 +1,3 @@
-import 'model3d_page.dart';
-
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,7 +7,7 @@ import '../dialogs/add_wood_dialog.dart';
 import '../dialogs/cut_wood_dialog.dart';
 import '../models/wood_piece.dart';
 import '../widgets/canvas_2d.dart';
-import 'model3d_page.dart';
+import 'projection_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -154,13 +152,6 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<void> open3D() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => Model3dPage(woods: woods)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Focus(
@@ -178,22 +169,16 @@ class _HomePageState extends State<HomePage> {
           title: const Text("Wood Sketch 3D"),
           actions: [
             IconButton(
-              icon: const Icon(Icons.view_in_ar),
-              tooltip: "3D表示",
+              icon: const Icon(Icons.view_week),
+              tooltip: "三面図",
               onPressed: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => Model3dPage(woods: woods),
+                    builder: (context) => ProjectionPage(woods: woods),
                   ),
                 );
               },
-            ),
-
-            IconButton(
-              icon: const Icon(Icons.view_in_ar),
-              tooltip: "3D表示",
-              onPressed: open3D,
             ),
             IconButton(
               icon: const Icon(Icons.handyman),
