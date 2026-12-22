@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
 
+enum CutDirection { length, width }
+
+class CutWoodResult {
+  final CutDirection direction;
+  final double position;
+
+  CutWoodResult({required this.direction, required this.position});
+}
+
 class CutWoodDialog extends StatefulWidget {
   final int maxLength;
+  final int maxWidth;
 
-  const CutWoodDialog({super.key, required this.maxLength});
+  const CutWoodDialog({
+    super.key,
+    required this.maxLength,
+    required this.maxWidth,
+  });
 
   @override
   State<CutWoodDialog> createState() => _CutWoodDialogState();
@@ -11,13 +25,18 @@ class CutWoodDialog extends StatefulWidget {
 
 class _CutWoodDialogState extends State<CutWoodDialog> {
   late final TextEditingController _controller;
+  CutDirection _direction = CutDirection.length;
+
+  static const double minPiece = 10;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(
-      text: (widget.maxLength ~/ 2).toString(),
-    );
+    final initial = _direction == CutDirection.length
+        ? (widget.maxLength / 2).round()
+        : (widget.maxWidth / 2).round();
+
+    _controller = TextEditingController(text: initial.toString());
   }
 
   @override
@@ -27,19 +46,65 @@ class _CutWoodDialogState extends State<CutWoodDialog> {
   }
 
   void _cut() {
-    final value = int.tryParse(_controller.text.trim());
+    final value = double.tryParse(_controller.text.trim());
     if (value == null) return;
-    Navigator.pop(context, value);
+
+    final maxValue = _direction == CutDirection.length
+        ? widget.maxLength.toDouble()
+        : widget.maxWidth.toDouble();
+
+    if (value < minPiece || value > maxValue - minPiece) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('切断後は両方とも10mm以上にしてください。')));
+      return;
+    }
+
+    Navigator.pop(
+      context,
+      CutWoodResult(direction: _direction, position: value),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final maxValue = _direction == CutDirection.length
+        ? widget.maxLength
+        : widget.maxWidth;
+
     return AlertDialog(
       title: const Text('木材を切断'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('0 〜 ${widget.maxLength} mm の範囲で入力してください'),
+          const Text('切断方向'),
+          RadioListTile<CutDirection>(
+            title: const Text('長さ方向'),
+            value: CutDirection.length,
+            groupValue: _direction,
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _direction = value;
+                _controller.text = (widget.maxLength / 2).round().toString();
+              });
+            },
+          ),
+          RadioListTile<CutDirection>(
+            title: const Text('幅方向'),
+            value: CutDirection.width,
+            groupValue: _direction,
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _direction = value;
+                _controller.text = (widget.maxWidth / 2).round().toString();
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+          Text('0 〜 $maxValue mm の範囲で入力してください'),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,

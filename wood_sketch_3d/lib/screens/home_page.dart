@@ -19,6 +19,8 @@ class _HomePageState extends State<HomePage> {
   final List<WoodPiece> woods = [];
   int? selectedIndex;
 
+  static const double minCutPiece = 10;
+
   Future<void> addWood() async {
     final WoodPiece? wood = await showDialog<WoodPiece>(
       context: context,
@@ -53,59 +55,92 @@ class _HomePageState extends State<HomePage> {
     if (selectedIndex == null) return;
 
     final wood = woods[selectedIndex!];
-    final maxCut = wood.length.toInt();
 
-    if (maxCut < 100) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('短すぎる材料は切断できません。')));
+    final result = await showDialog<CutWoodResult>(
+      context: context,
+      builder: (context) => CutWoodDialog(
+        maxLength: wood.length.toInt(),
+        maxWidth: wood.width.toInt(),
+      ),
+    );
+
+    if (result == null) return;
+
+    final cutValue = result.position;
+    if (cutValue <= 0) return;
+
+    if (result.direction == CutDirection.length) {
+      if (cutValue >= wood.length) return;
+
+      final firstLength = cutValue;
+      final secondLength = wood.length - cutValue;
+
+      if (firstLength < minCutPiece || secondLength < minCutPiece) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('切断後は両方とも10mm以上にしてください。')));
+        return;
+      }
+
+      final baseX = wood.x;
+      final baseY = wood.y;
+      const gap = 15.0;
+
+      final wood1 = WoodPiece(
+        length: firstLength,
+        width: wood.width,
+        thickness: wood.thickness,
+        position: Offset(baseX, baseY),
+        angle: wood.angle,
+      );
+
+      final wood2 = WoodPiece(
+        length: secondLength,
+        width: wood.width,
+        thickness: wood.thickness,
+        position: Offset(baseX + (firstLength / 3) + gap, baseY),
+        angle: wood.angle,
+      );
+
+      setState(() {
+        woods.removeAt(selectedIndex!);
+        woods.add(wood1);
+        woods.add(wood2);
+        selectedIndex = woods.length - 1;
+      });
       return;
     }
 
-    final int? cutPosition = await showDialog<int>(
-      context: context,
-      builder: (context) => CutWoodDialog(maxLength: maxCut),
-    );
+    if (cutValue >= wood.width) return;
 
-    if (cutPosition == null) return;
-    if (cutPosition <= 0 || cutPosition >= maxCut) return;
+    final firstWidth = cutValue;
+    final secondWidth = wood.width - cutValue;
 
-    final firstLength = cutPosition.toDouble();
-    final secondLength = (maxCut - cutPosition).toDouble();
-
-    if (firstLength < 50 || secondLength < 50) {
+    if (firstWidth < minCutPiece || secondWidth < minCutPiece) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('切断後は両方とも50mm以上にしてください。')));
+      ).showSnackBar(const SnackBar(content: Text('切断後は両方とも10mm以上にしてください。')));
       return;
     }
 
     final baseX = wood.x;
     final baseY = wood.y;
-    final width = wood.width;
-    final thickness = wood.thickness;
-    final angle = wood.angle;
-
     const gap = 15.0;
-    final isHorizontal = wood.length >= wood.width;
 
     final wood1 = WoodPiece(
-      length: firstLength,
-      width: width,
-      thickness: thickness,
+      length: wood.length,
+      width: firstWidth,
+      thickness: wood.thickness,
       position: Offset(baseX, baseY),
-      angle: angle,
+      angle: wood.angle,
     );
 
-    final offset = isHorizontal
-        ? Offset((firstLength / 3) + gap, 0)
-        : Offset(0, (firstLength / 3) + gap);
-
     final wood2 = WoodPiece(
-      length: secondLength,
-      width: width,
-      thickness: thickness,
-      position: Offset(baseX + offset.dx, baseY + offset.dy),
-      angle: angle,
+      length: wood.length,
+      width: secondWidth,
+      thickness: wood.thickness,
+      position: Offset(baseX, baseY + (firstWidth / 3) + gap),
+      angle: wood.angle,
     );
 
     setState(() {
