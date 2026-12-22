@@ -68,11 +68,9 @@ class _Canvas2DState extends State<Canvas2D> {
       );
 
       final alignLeft = (woodRect.left - otherRect.right).abs() < snapDistance;
-      final alignRight =
-          (woodRect.right - otherRect.left).abs() < snapDistance;
+      final alignRight = (woodRect.right - otherRect.left).abs() < snapDistance;
       final alignTop = (woodRect.top - otherRect.bottom).abs() < snapDistance;
-      final alignBottom =
-          (woodRect.bottom - otherRect.top).abs() < snapDistance;
+      final alignBottom = (woodRect.bottom - otherRect.top).abs() < snapDistance;
 
       final horizontalOverlap =
           woodRect.bottom > otherRect.top && woodRect.top < otherRect.bottom;
@@ -225,6 +223,7 @@ class GridPainter extends CustomPainter {
     for (double x = 0; x <= size.width; x += gridSize) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
+
     for (double y = 0; y <= size.height; y += gridSize) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
