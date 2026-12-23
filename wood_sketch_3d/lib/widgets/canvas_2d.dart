@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../models/wood_piece.dart';
@@ -23,8 +24,6 @@ class Canvas2D extends StatefulWidget {
 }
 
 class _Canvas2DState extends State<Canvas2D> {
-  bool movingWood = false;
-
   int? _findWood(Offset point) {
     for (int i = widget.woods.length - 1; i >= 0; i--) {
       final wood = widget.woods[i];
@@ -34,7 +33,6 @@ class _Canvas2DState extends State<Canvas2D> {
         wood.length / 3,
         wood.width / 3,
       );
-
       if (rect.contains(point)) {
         return i;
       }
@@ -92,7 +90,6 @@ class _Canvas2DState extends State<Canvas2D> {
   void _startMoveIfHit(Offset localPosition) {
     final index = _findWood(localPosition);
     widget.onSelected(index);
-    movingWood = index != null;
     setState(() {});
   }
 
@@ -117,11 +114,7 @@ class _Canvas2DState extends State<Canvas2D> {
       },
       onPanEnd: (_) {
         final index = widget.selectedIndex;
-        if (index == null) {
-          movingWood = false;
-          setState(() {});
-          return;
-        }
+        if (index == null) return;
 
         final wood = widget.woods[index];
 
@@ -129,12 +122,8 @@ class _Canvas2DState extends State<Canvas2D> {
           _snapToGrid(wood);
           _snapToOtherWoods(wood);
         });
-
-        movingWood = false;
-        setState(() {});
       },
       child: InteractiveViewer(
-        panEnabled: !movingWood,
         minScale: 0.5,
         maxScale: 4.0,
         boundaryMargin: const EdgeInsets.all(1000),
@@ -143,9 +132,10 @@ class _Canvas2DState extends State<Canvas2D> {
           height: canvasSize,
           child: Stack(
             children: [
-              CustomPaint(
-                size: const Size(canvasSize, canvasSize),
-                painter: GridPainter(),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: GridPainter(),
+                ),
               ),
               ...List.generate(widget.woods.length, (index) {
                 final wood = widget.woods[index];
@@ -162,7 +152,6 @@ class _Canvas2DState extends State<Canvas2D> {
                     },
                     onPanStart: (_) {
                       widget.onSelected(index);
-                      movingWood = true;
                       setState(() {});
                     },
                     onPanUpdate: (details) {
@@ -176,8 +165,6 @@ class _Canvas2DState extends State<Canvas2D> {
                         _snapToGrid(wood);
                         _snapToOtherWoods(wood);
                       });
-                      movingWood = false;
-                      setState(() {});
                     },
                     child: Transform.rotate(
                       angle: wood.angle,
